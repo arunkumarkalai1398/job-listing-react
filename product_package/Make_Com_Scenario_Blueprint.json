@@ -1,0 +1,93 @@
+{
+  "name": "AI Content Factory - Notion to Social Media Automation",
+  "description": "Automated workflow that takes content ideas from Notion, generates posts using OpenAI, and prepares them for social media scheduling.",
+  "version": "1.0.0",
+  "modules": [
+    {
+      "id": 1,
+      "module": "notion",
+      "operation": "watchRows",
+      "parameters": {
+        "database_id": "{{NOTION_DATABASE_ID}}",
+        "filter": "Status = Ready for AI"
+      },
+      "description": "Triggers when a new row is added to 'Ready for AI' view in Notion"
+    },
+    {
+      "id": 2,
+      "module": "openai",
+      "operation": "createCompletion",
+      "parameters": {
+        "model": "gpt-4-turbo",
+        "prompt": "You are a viral content creator. Based on this topic: '{{topic}}' and audience: '{{audience}}', create 3 variations of a {{platform}} post. Each must have: 1) A scroll-stopping hook, 2) Valuable body content, 3) A clear CTA. Format as JSON.",
+        "max_tokens": 800,
+        "temperature": 0.7
+      },
+      "description": "Generates 3 post variations using GPT-4"
+    },
+    {
+      "id": 3,
+      "module": "json",
+      "operation": "parse",
+      "parameters": {
+        "input": "{{openai.output}}",
+        "schema": "{\"variations\": [{\"hook\": \"\", \"body\": \"\", \"cta\": \"\"}]}"
+      },
+      "description": "Parses AI output into structured data"
+    },
+    {
+      "id": 4,
+      "module": "notion",
+      "operation": "updateRow",
+      "parameters": {
+        "row_id": "{{notion.row_id}}",
+        "fields": {
+          "Generated Content": "{{json.parsed.variations}}",
+          "Status": "Draft Ready",
+          "AI Generated At": "{{now}}"
+        }
+      },
+      "description": "Updates Notion with generated drafts"
+    },
+    {
+      "id": 5,
+      "module": "slack",
+      "operation": "createMessage",
+      "parameters": {
+        "channel": "#content-alerts",
+        "text": "🎉 New content ready for review! Check Notion: {{notion.page_url}}"
+      },
+      "description": "Notifies team via Slack (optional)"
+    }
+  ],
+  "connections": [
+    {
+      "from": 1,
+      "to": 2
+    },
+    {
+      "from": 2,
+      "to": 3
+    },
+    {
+      "from": 3,
+      "to": 4
+    },
+    {
+      "from": 4,
+      "to": 5
+    }
+  ],
+  "variables": {
+    "NOTION_DATABASE_ID": "Replace with your Notion Database ID",
+    "OPENAI_API_KEY": "Replace with your OpenAI API Key",
+    "SLACK_WEBHOOK": "Replace with your Slack Webhook URL (optional)"
+  },
+  "instructions": [
+    "1. Import this blueprint into Make.com",
+    "2. Connect your Notion account and select the AI Content OS database",
+    "3. Add your OpenAI API key in the connection settings",
+    "4. Test with a sample topic in Notion",
+    "5. Turn on the scenario and let it run automatically!"
+  ]
+}
